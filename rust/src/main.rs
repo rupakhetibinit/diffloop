@@ -126,7 +126,10 @@ fn home() -> PathBuf {
 }
 
 fn git(repo: &FsPath, args: &[&str]) -> Result<String, String> {
-    let output = Command::new("git").arg("-C").arg(repo).args(args).output()
+    // diffloop polls the repository constantly; never let git take the index
+    // lock for optional refreshes, or the user's own git commands collide.
+    let output = Command::new("git").env("GIT_OPTIONAL_LOCKS", "0")
+        .arg("-C").arg(repo).args(args).output()
         .map_err(|e| e.to_string())?;
     if !output.status.success() {
         return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
@@ -135,7 +138,9 @@ fn git(repo: &FsPath, args: &[&str]) -> Result<String, String> {
 }
 
 fn build_patch(repo: &FsPath, base: &str) -> String {
-    let tracked = git(repo, &["diff", "--no-ext-diff", "--no-color", "--unified=3", base, "--"])
+    // `git diff` rewrites the index even with GIT_OPTIONAL_LOCKS=0. The
+    // diff-index plumbing computes the same patch without taking index.lock.
+    let tracked = git(repo, &["diff-index", "-M", "--no-ext-diff", "--no-color", "--unified=3", base, "--"])
         .unwrap_or_default();
     let untracked = git(repo, &["ls-files", "--others", "--exclude-standard", "-z"])
         .unwrap_or_default();

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { createServer } from "node:net";
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -324,4 +324,18 @@ test("state stays out of the repository when HOME is unset", async () => {
   expect((await state(port)).stats.files).toBe(1);
   expect(readdirSync(repo).filter((name) => [".config", ".cache", ".local"].includes(name))).toEqual([]);
   expect(readFileSync(join(tmp, ".config/diffloop/daemons.json"), "utf8")).toContain(repo);
+});
+
+test("watching the working tree leaves the git index untouched", async () => {
+  const index = join(REPO, ".git/index");
+  const before = statSync(index).mtimeMs;
+  const path = join(REPO, "src/sample.py");
+  const original = readFileSync(path, "utf8");
+  try {
+    writeFileSync(path, original.replace("max(value, 0)", "max(value, 1)"));
+    expect((await state(PORTS.main)).patch).toContain("max(value, 1)");
+  } finally {
+    writeFileSync(path, original);
+  }
+  expect(statSync(index).mtimeMs).toBe(before);
 });

@@ -25,7 +25,7 @@ const INDEX: &str = include_str!("../assets/index.html");
 const APP_JS: &str = include_str!("../assets/app.js");
 const APP_CSS: &str = include_str!("../assets/app.css");
 const FAVICON: &str = include_str!("../assets/favicon.svg");
-const VERSION: &str = "0.2.5";
+const VERSION: &str = "0.2.6";
 const REPO: &str = "rupakhetibinit/diffloop";
 
 static EVENTS: OnceLock<tokio::sync::broadcast::Sender<String>> = OnceLock::new();
